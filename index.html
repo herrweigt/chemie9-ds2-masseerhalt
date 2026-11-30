@@ -226,7 +226,7 @@ table.t th{background:#eef5fd}
     <div class="wk" id="wkCtl"></div>
     <table class="t" id="wkCount"></table>
     <div class="fb" id="wkFb"></div>
-    <div class="row"><button id="wkRun" class="primary" disabled>Umgruppierung zeigen</button><button id="wkPng" disabled>Bild für mein Heft speichern</button></div>
+    <div class="row"><button id="wkRun" class="primary" disabled>Umgruppierung zeigen</button><button id="wkPng" disabled>Bild für mein Heft anzeigen</button></div>
   </div>
   <div class="card">
     <div id="tEq" class="task"></div>
@@ -761,12 +761,27 @@ $('wkRun').addEventListener('click', function(){
   $('wkRun').disabled = true;
   setTimeout(function(){ $('wkPng').disabled = false; W.animated = true; S.ok.werk = true; $('wkFb').className = 'fb good'; $('wkFb').textContent = '✓ Die Atome wurden nur umgruppiert. Es sind genau so viele Atome wie vorher, deshalb ist auch die Gesamtmasse gleich.'; $('wkRun').disabled = false; refresh(); }, 2000);
 });
+
+function showPng(cv) {
+  var box = $('pngOut');
+  if (!box) { box = document.createElement('div'); box.id = 'pngOut'; box.className = 'task'; $('wkPng').parentNode.parentNode.insertBefore(box, $('wkPng').parentNode.nextSibling); }
+  box.innerHTML = '<div class="q">Dein Bild für das Heft</div><p class="hint">Die Seite bleibt offen, dein Fortschritt geht nicht verloren. Tippe auf „Bild kopieren“ und füge es in dein Heft ein. Alternativ: Bild gedrückt halten (Tablet) oder mit Rechtsklick speichern bzw. kopieren.</p><p><img alt="Atom-Werkstatt: vorher und nachher" style="max-width:100%;border:1px solid var(--line);border-radius:8px"></p><div class="row"><button id="pngCopy" class="primary">Bild kopieren</button><span class="hint" id="pngMsg"></span></div>';
+  box.querySelector('img').src = cv.toDataURL('image/png');
+  $('pngCopy').addEventListener('click', function(){
+    cv.toBlob(function(b){
+      var ok = function(){ $('pngMsg').textContent = '✓ Kopiert. Jetzt in dein Heft einfügen.'; }, fail = function(){ $('pngMsg').textContent = 'Kopieren geht hier nicht. Halte das Bild gedrückt bzw. nutze Rechtsklick.'; };
+      try { navigator.clipboard.write([new ClipboardItem({ 'image/png': b })]).then(ok, fail); } catch (e) { fail(); }
+    });
+  });
+  box.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+}
+window.addEventListener('beforeunload', function(e){ if (S.max > 0) { e.preventDefault(); e.returnValue = ''; } });
 $('wkPng').addEventListener('click', function(){
   var svg = $('wsvg').cloneNode(true); svg.setAttribute('xmlns', 'http://www.w3.org/2000/svg'); svg.setAttribute('width', 1560); svg.setAttribute('height', 600); svg.removeAttribute('class');
   $$('#gF circle', svg).forEach(function(c){ c.style.transition = 'none'; });
   var xml = new XMLSerializer().serializeToString(svg), img = new Image();
   img.onload = function(){ var cv = document.createElement('canvas'); cv.width = 1560; cv.height = 600; var cx = cv.getContext('2d'); cx.fillStyle = '#fff'; cx.fillRect(0, 0, 1560, 600); cx.drawImage(img, 0, 0, 1560, 600);
-    cv.toBlob(function(b){ var a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = 'Atom-Werkstatt-Kohlenstoff.png'; a.click(); }); };
+    showPng(cv); };
   img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(xml);
 });
 
